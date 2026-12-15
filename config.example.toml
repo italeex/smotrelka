@@ -1,0 +1,18 @@
+# Example config. Copy to config.toml or point AIVISION_CONFIG at it.
+
+[backend]
+kind = "cactus"      # cactus (Rust/wgpu backend planned)
+dll = ""             # empty = AIVISION_DLL, then the cache directory
+weights = ""         # empty = cache / mirage.cact
+
+[inference]
+language = "auto"    # "auto" = let the engine detect; else en/de/fr/es/it/nl/pl
+sections = ["scene", "objects", "text", "relations", "reasoning"]
+fields = ["bbox", "score", "mask"]
+mask_format = "polygons"   # largest | merged | polygons | bitmap
+conf = 0.5
+text_conf = 0.5
+
+[ui]
+overlay_masks = true
+max_fps = 1.0

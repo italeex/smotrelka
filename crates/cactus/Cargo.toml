@@ -1,0 +1,11 @@
+[package]
+name = "vision-cactus"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+vision-core = { path = "../core" }
+libloading = "0.8"
+serde_json = "1"
+thiserror = "1"
+directories = "5"

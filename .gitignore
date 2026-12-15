@@ -1,0 +1,7 @@
+/target
+**/.obsidian/
+*.pdb
+*.log
+e2e-out.json
+e2e-err.txt
+/config.toml

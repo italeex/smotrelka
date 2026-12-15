@@ -1593,6 +1593,7 @@ dependencies = [
  "toml",
  "vision-cactus",
  "vision-core",
+ "vision-sources",
  "zip",
 ]
 
@@ -1603,6 +1604,14 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 1.0.69",
+]
+
+[[package]]
+name = "vision-sources"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "vision-core",
 ]
 
 [[package]]

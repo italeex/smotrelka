@@ -1,0 +1,8 @@
+[package]
+name = "vision-sources"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+vision-core = { path = "../core" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "bmp", "gif", "webp", "tiff"] }

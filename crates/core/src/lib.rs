@@ -6,10 +6,12 @@
 
 pub mod bbox;
 pub mod options;
+pub mod source;
 pub mod types;
 
 pub use bbox::Bbox;
 pub use options::{DescribeOptions, MaskFormat};
+pub use source::{FrameSource, SourceInfo};
 pub use types::{Backend, Frame, Object, TextLine, VisionResult};
 
 use thiserror::Error;

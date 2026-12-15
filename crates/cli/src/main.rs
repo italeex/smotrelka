@@ -38,6 +38,21 @@ enum Command {
     Doctor,
     /// Download mirage.cact and libcactus.dll into the cache.
     FetchModel,
+    /// Run the model over a source spec (file:..., folder:...).
+    Watch {
+        /// Source spec, e.g. folder:C:/images or file:photo.jpg.
+        #[arg(long)]
+        source: String,
+        /// Print compact JSON per frame.
+        #[arg(long)]
+        json: bool,
+        /// Config file path.
+        #[arg(long)]
+        config: Option<PathBuf>,
+        /// Stop after N frames.
+        #[arg(long)]
+        limit: Option<usize>,
+    },
 }
 
 fn main() {
@@ -52,6 +67,9 @@ fn main() {
         } => run_describe(image, json, config, language, form).map_err(|e| (2, e)),
         Command::Doctor => run_doctor().map_err(|e| (1, e)),
         Command::FetchModel => fetch::run().map_err(|e| (1, e)),
+        Command::Watch { source, json, config, limit } => {
+            run_watch(source, json, config, limit).map_err(|e| (1, e))
+        }
     };
     if let Err((code, err)) = outcome {
         eprintln!("error: {err}");
@@ -155,6 +173,53 @@ fn run_describe(
         );
     } else {
         print_summary(&result, elapsed, w, h);
+    }
+    Ok(())
+}
+
+fn run_watch(
+    source: String,
+    json: bool,
+    config_path: Option<PathBuf>,
+    limit: Option<usize>,
+) -> Result<(), CoreError> {
+    let cfg = Config::load(config_path.as_deref())?;
+    let dll = resolve_dll(&cfg)?;
+    let weights = resolve_weights(&cfg);
+    paths::ensure_weights(&weights)?;
+    let backend = CactusBackend::load(&weights, &dll, None)?;
+
+    let mut src = vision_sources::open(&source)?;
+    let info = src.info();
+    eprintln!("source: {} ({})", info.name, info.kind);
+    let opts = build_options(&cfg, None, None);
+
+    let mut count = 0usize;
+    loop {
+        if let Some(l) = limit {
+            if count >= l {
+                break;
+            }
+        }
+        let frame = match src.next_frame() {
+            Ok(f) => f,
+            Err(e) => {
+                eprintln!("source ended: {e}");
+                break;
+            }
+        };
+        let started = std::time::Instant::now();
+        let result = backend.describe(&frame, &opts)?;
+        count += 1;
+        if json {
+            println!(
+                "{}",
+                serde_json::to_string(&result).map_err(|e| CoreError::Other(e.to_string()))?
+            );
+        } else {
+            println!("--- frame {count} ---");
+            print_summary(&result, started.elapsed(), frame.width, frame.height);
+        }
     }
     Ok(())
 }

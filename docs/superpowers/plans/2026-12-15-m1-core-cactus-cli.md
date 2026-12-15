@@ -78,7 +78,7 @@ fn options_json_is_stable_and_ordered() {
 
 - [ ] **Step 2: Run test to verify it fails** — `cargo test -p vision-core`; expected: compile error, crate missing.
 
-- [ ] **Step 3: Implement** types with `serde` derives; `to_json` skips `None`/empty via `serde_json::json!` with `serde(skip_serializing_if = "Option::is_none")`; `MaskFormat` enum `Polygons|Rle|Bitmap` serialized lowercase.
+- [ ] **Step 3: Implement** types with `serde` derives; `to_json` skips `None`/empty via `serde(skip_serializing_if = "Option::is_none")`; `MaskFormat` enum `Largest|Merged|Polygons|Bitmap` serialized lowercase (verified valid set; `rle` does not exist, `"auto"` language is invalid — pass NULL).
 
 - [ ] **Step 4: Run test to verify it passes** — `cargo test -p vision-core`.
 
@@ -115,7 +115,7 @@ fn missing_weights_reports_path() {
 
 - [ ] **Step 2: Run** — `cargo test -p vision-cactus`; expected FAIL.
 
-- [ ] **Step 3: Implement** `ffi.rs` with `libloading::Library` kept alive inside the backend; declare `cactus_load`, `cactus_models`, `cactus_describe`, `cactus_last_error`, `cactus_set_threads`, `cactus_reset`; `describe` copies RGB bytes, builds CString options, allocates 4 MiB buffer, retries once with 16 MiB if return equals capacity, parses `serde_json` into `VisionResult`.
+- [ ] **Step 3: Implement** `ffi.rs` with `libloading::Library` kept alive inside the backend; declare `cactus_load`, `cactus_models`, `cactus_describe`, `cactus_last_error`, `cactus_set_threads`, `cactus_reset`; `describe` copies RGB bytes, builds CString options, uses a 16 MiB buffer (`rc>=0` = token count of a NUL-terminated JSON; `rc<0` reads `cactus_last_error()` and, on `N bytes needed`, reallocates to N and retries), parses `serde_json` into `VisionResult`.
 
 - [ ] **Step 4: Run** — `cargo test -p vision-cactus`; both pass without a real DLL (errors are path checks).
 

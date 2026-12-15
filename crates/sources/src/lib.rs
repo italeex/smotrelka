@@ -10,13 +10,22 @@ use vision_core::{CoreError, Frame, FrameSource};
 pub use file::FileSource;
 pub use folder::FolderSource;
 
-/// Decode an image file into an RGB frame.
+/// Decode an image file into an RGB frame, applying EXIF orientation so boxes
+/// land correctly on photos from phones and cameras.
 pub fn load_image_frame(path: &Path) -> Result<Frame, CoreError> {
-    let img = image::open(path)
-        .map_err(|e| CoreError::Image(format!("{}: {e}", path.display())))?
-        .to_rgb8();
-    let (w, h) = (img.width(), img.height());
-    Frame::new(w, h, img.into_raw())
+    use image::ImageDecoder;
+    let err = |e: &dyn std::fmt::Display| CoreError::Image(format!("{}: {e}", path.display()));
+    let reader = image::ImageReader::open(path)
+        .map_err(|e| err(&e))?
+        .with_guessed_format()
+        .map_err(|e| err(&e))?;
+    let mut decoder = reader.into_decoder().map_err(|e| err(&e))?;
+    let orientation = decoder.orientation().map_err(|e| err(&e))?;
+    let mut img = image::DynamicImage::from_decoder(decoder).map_err(|e| err(&e))?;
+    img.apply_orientation(orientation);
+    let rgb = img.to_rgb8();
+    let (w, h) = (rgb.width(), rgb.height());
+    Frame::new(w, h, rgb.into_raw())
 }
 
 /// Open a source from a `kind:value` spec, e.g. `file:photo.jpg` or

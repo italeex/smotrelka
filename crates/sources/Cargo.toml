@@ -6,3 +6,4 @@ edition = "2021"
 [dependencies]
 vision-core = { path = "../core" }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "bmp", "gif", "webp", "tiff"] }
+nokhwa = { version = "0.10", default-features = false, features = ["input-native"] }

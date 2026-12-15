@@ -2,6 +2,7 @@
 
 pub mod file;
 pub mod folder;
+pub mod webcam;
 
 use std::path::Path;
 
@@ -9,6 +10,7 @@ use vision_core::{CoreError, Frame, FrameSource};
 
 pub use file::FileSource;
 pub use folder::FolderSource;
+pub use webcam::WebcamSource;
 
 /// Decode an image file into an RGB frame, applying EXIF orientation so boxes
 /// land correctly on photos from phones and cameras.
@@ -37,8 +39,12 @@ pub fn open(spec: &str) -> Result<Box<dyn FrameSource>, CoreError> {
     match kind {
         "file" => Ok(Box::new(FileSource::open(Path::new(value))?)),
         "folder" | "dir" => Ok(Box::new(FolderSource::open(Path::new(value))?)),
+        "webcam" | "camera" => {
+            let index = value.trim().parse::<u32>().unwrap_or(0);
+            Ok(Box::new(WebcamSource::open(index)?))
+        }
         other => Err(CoreError::Config(format!(
-            "unsupported source kind: {other} (have: file, folder)"
+            "unsupported source kind: {other} (have: file, folder, webcam)"
         ))),
     }
 }

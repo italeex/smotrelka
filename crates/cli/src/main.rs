@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
 use vision_cactus::{paths, CactusBackend};
-use vision_core::{Backend, CoreError, DescribeOptions, Frame, MaskFormat, VisionResult};
+use vision_core::{Backend, CoreError, DescribeOptions, MaskFormat, VisionResult};
 
 use config::Config;
 
@@ -169,11 +169,8 @@ fn run_describe(
     paths::ensure_weights(&weights)?;
     let backend = CactusBackend::load(&weights, &dll, None)?;
 
-    let img = image::open(&image)
-        .map_err(|e| CoreError::Image(format!("{}: {e}", image.display())))?
-        .to_rgb8();
-    let (w, h) = (img.width(), img.height());
-    let frame = Frame::new(w, h, img.into_raw())?;
+    let frame = vision_sources::load_image_frame(&image)?;
+    let (w, h) = (frame.width, frame.height);
 
     let form_value = match form {
         Some(p) => {

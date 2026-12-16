@@ -5,3 +5,8 @@
 e2e-out.json
 e2e-err.txt
 /config.toml
+
+.projectmem/events.jsonl
+.projectmem/watch.pid
+.projectmem/watch.log
+.projectmem/structure.json

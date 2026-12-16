@@ -61,6 +61,16 @@ enum Command {
         #[arg(long)]
         config: Option<PathBuf>,
     },
+    /// Open a photo in the desktop viewer with boxes, masks and text overlays.
+    Ui {
+        image: PathBuf,
+        #[arg(long)]
+        config: Option<PathBuf>,
+        #[arg(long)]
+        language: Option<String>,
+        #[arg(long)]
+        form: Option<PathBuf>,
+    },
 }
 
 fn main() {
@@ -79,6 +89,12 @@ fn main() {
             run_watch(source, json, config, limit).map_err(|e| (1, e))
         }
         Command::Serve { port, config } => run_serve(port, config).map_err(|e| (1, e)),
+        Command::Ui {
+            image,
+            config,
+            language,
+            form,
+        } => run_ui(image, config, language, form).map_err(|e| (1, e)),
     };
     if let Err((code, err)) = outcome {
         eprintln!("error: {err}");
@@ -244,6 +260,44 @@ fn run_serve(port: u16, config_path: Option<PathBuf>) -> Result<(), CoreError> {
         .build()
         .map_err(|e| CoreError::Other(e.to_string()))?;
     rt.block_on(serve::run(port, cfg, backend))
+}
+
+fn run_ui(
+    image: PathBuf,
+    config_path: Option<PathBuf>,
+    language: Option<String>,
+    form: Option<PathBuf>,
+) -> Result<(), CoreError> {
+    let cfg = Config::load(config_path.as_deref())?;
+    let dll = resolve_dll(&cfg)?;
+    let weights = resolve_weights(&cfg);
+    paths::ensure_weights(&weights)?;
+    let backend = std::sync::Arc::new(CactusBackend::load(&weights, &dll, None)?);
+    let frame = vision_sources::load_image_frame(&image)?;
+    let form_value = match form {
+        Some(p) => {
+            let text = std::fs::read_to_string(&p)?;
+            Some(
+                serde_json::from_str(&text)
+                    .map_err(|e| CoreError::Config(format!("{}: {e}", p.display())))?,
+            )
+        }
+        None => None,
+    };
+    let opts = build_options(&cfg, language.as_deref(), form_value);
+    let started = std::time::Instant::now();
+    let initial = backend
+        .describe(&frame, &opts)
+        .map(|r| (r, started.elapsed().as_secs_f64() * 1000.0))
+        .map_err(|e| e.to_string());
+    vision_ui::run(
+        image.display().to_string(),
+        frame,
+        backend,
+        opts,
+        initial,
+    )
+    .map_err(CoreError::Other)
 }
 
 fn run_doctor() -> Result<(), CoreError> {

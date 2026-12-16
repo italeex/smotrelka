@@ -1,0 +1,9 @@
+[package]
+name = "vision-ui"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+vision-core = { path = "../core" }
+eframe = "0.38"
+serde_json = "1"

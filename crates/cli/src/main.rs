@@ -1,5 +1,6 @@
 mod config;
 mod fetch;
+mod serve;
 
 use std::path::PathBuf;
 
@@ -53,6 +54,13 @@ enum Command {
         #[arg(long)]
         limit: Option<usize>,
     },
+    /// Serve a local HTTP API (POST /describe, GET /health).
+    Serve {
+        #[arg(long, default_value_t = 7070)]
+        port: u16,
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
 }
 
 fn main() {
@@ -70,6 +78,7 @@ fn main() {
         Command::Watch { source, json, config, limit } => {
             run_watch(source, json, config, limit).map_err(|e| (1, e))
         }
+        Command::Serve { port, config } => run_serve(port, config).map_err(|e| (1, e)),
     };
     if let Err((code, err)) = outcome {
         eprintln!("error: {err}");
@@ -99,7 +108,7 @@ fn resolve_weights(cfg: &Config) -> PathBuf {
     }
 }
 
-fn build_options(
+pub(crate) fn build_options(
     cfg: &Config,
     language: Option<&str>,
     form: Option<serde_json::Value>,
@@ -222,6 +231,19 @@ fn run_watch(
         }
     }
     Ok(())
+}
+
+fn run_serve(port: u16, config_path: Option<PathBuf>) -> Result<(), CoreError> {
+    let cfg = Config::load(config_path.as_deref())?;
+    let dll = resolve_dll(&cfg)?;
+    let weights = resolve_weights(&cfg);
+    paths::ensure_weights(&weights)?;
+    let backend = CactusBackend::load(&weights, &dll, None)?;
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| CoreError::Other(e.to_string()))?;
+    rt.block_on(serve::run(port, cfg, backend))
 }
 
 fn run_doctor() -> Result<(), CoreError> {

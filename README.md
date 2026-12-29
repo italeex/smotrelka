@@ -23,6 +23,8 @@ target/debug/aivision.exe describe photo.jpg --json
 target/debug/aivision.exe ui photo.jpg         # desktop viewer; drop a file or browser image onto the window
 ```
 
+Or run `start.bat` (double-click; optional image path or drag a photo onto it). It builds/fetches the model if needed, starts the HTTP API on port 7070 if not running, opens a file picker when no image is given, and launches the viewer.
+
 Artifacts are fetched from Hugging Face at pinned revisions with verified SHA-256:
 
 - `Cactus-Compute/mirage@76c1e9e5...` → `mirage.cact` (`4249a0f7...`)

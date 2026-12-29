@@ -19,6 +19,7 @@ Rust framework and desktop viewer for the local [Cactus Mirage](https://huggingf
 - New feature: feat(cli): local HTTP API (aivision serve: POST /describe, GET /health) [crates/cli/src/main.rs]
 - New feature: feat(sources): video/stream (ffmpeg-sidecar) and screen (xcap) sources [crates/sources/src/lib.rs]
 - New feature: feat(ui): egui desktop viewer with box, mask, text overlays and side panel [crates/cli/src/main.rs]
+- Merge: chore: merge initial GitHub main README
 
 ## Key files
 - `.gitignore`

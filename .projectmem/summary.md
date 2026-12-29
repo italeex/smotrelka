@@ -1,6 +1,6 @@
 # projectmem - AI vision
 
-_Last updated: 2026-12-16_
+_Last updated: 2026-12-29_
 
 ## Project purpose
 Rust framework and desktop viewer for the local [Cactus Mirage](https://huggingface.co/Cactus-Compute/mirage) vision model: scene description, objects with boxes and masks, OCR, relations, reasoning and structured forms. Runs fully offline on CPU; the inference engine sits behind a `Backend`…
@@ -20,6 +20,7 @@ Rust framework and desktop viewer for the local [Cactus Mirage](https://huggingf
 - New feature: feat(sources): video/stream (ffmpeg-sidecar) and screen (xcap) sources [crates/sources/src/lib.rs]
 - New feature: feat(ui): egui desktop viewer with box, mask, text overlays and side panel [crates/cli/src/main.rs]
 - Merge: chore: merge initial GitHub main README
+- New feature: feat(ui): drag and drop files or browser images to analyze [crates/sources/src/lib.rs]
 
 ## Key files
 - `.gitignore`

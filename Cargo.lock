@@ -5301,6 +5301,7 @@ dependencies = [
  "eframe",
  "serde_json",
  "vision-core",
+ "vision-sources",
 ]
 
 [[package]]

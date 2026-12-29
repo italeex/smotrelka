@@ -20,7 +20,7 @@ target/debug/aivision.exe fetch-model          # downloads mirage.cact + libcact
 target/debug/aivision.exe doctor
 target/debug/aivision.exe describe photo.jpg
 target/debug/aivision.exe describe photo.jpg --json
-target/debug/aivision.exe ui photo.jpg         # desktop viewer
+target/debug/aivision.exe ui photo.jpg         # desktop viewer; drop a file or browser image onto the window
 ```
 
 Artifacts are fetched from Hugging Face at pinned revisions with verified SHA-256:

@@ -19,12 +19,26 @@ pub use webcam::WebcamSource;
 /// Decode an image file into an RGB frame, applying EXIF orientation so boxes
 /// land correctly on photos from phones and cameras.
 pub fn load_image_frame(path: &Path) -> Result<Frame, CoreError> {
-    use image::ImageDecoder;
-    let err = |e: &dyn std::fmt::Display| CoreError::Image(format!("{}: {e}", path.display()));
+    let label = path.display().to_string();
     let reader = image::ImageReader::open(path)
-        .map_err(|e| err(&e))?
-        .with_guessed_format()
-        .map_err(|e| err(&e))?;
+        .map_err(|e| CoreError::Image(format!("{label}: {e}")))?;
+    decode_frame(reader, &label)
+}
+
+/// Decode image bytes (e.g. a dropped file) into an RGB frame, applying EXIF
+/// orientation. `label` is used in error messages.
+pub fn load_image_bytes(bytes: &[u8], label: &str) -> Result<Frame, CoreError> {
+    let reader = image::ImageReader::new(std::io::Cursor::new(bytes));
+    decode_frame(reader, label)
+}
+
+fn decode_frame<R: std::io::BufRead + std::io::Seek>(
+    reader: image::ImageReader<R>,
+    label: &str,
+) -> Result<Frame, CoreError> {
+    use image::ImageDecoder;
+    let err = |e: &dyn std::fmt::Display| CoreError::Image(format!("{label}: {e}"));
+    let reader = reader.with_guessed_format().map_err(|e| err(&e))?;
     let mut decoder = reader.into_decoder().map_err(|e| err(&e))?;
     let orientation = decoder.orientation().map_err(|e| err(&e))?;
     let mut img = image::DynamicImage::from_decoder(decoder).map_err(|e| err(&e))?;
@@ -56,5 +70,22 @@ pub fn open(spec: &str) -> Result<Box<dyn FrameSource>, CoreError> {
         other => Err(CoreError::Config(format!(
             "unsupported source kind: {other} (have: file, folder, webcam, video, stream, screen)"
         ))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn load_image_bytes_decodes_png() {
+        let img = image::RgbImage::from_pixel(3, 2, image::Rgb([10, 20, 30]));
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::ImageRgb8(img)
+            .write_to(&mut bytes, image::ImageFormat::Png)
+            .unwrap();
+        let frame = load_image_bytes(bytes.get_ref(), "test.png").unwrap();
+        assert_eq!((frame.width, frame.height), (3, 2));
+        assert_eq!(&frame.rgb[..3], &[10, 20, 30]);
     }
 }

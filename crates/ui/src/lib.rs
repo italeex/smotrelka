@@ -5,8 +5,8 @@ use std::sync::mpsc::Receiver;
 use std::sync::Arc;
 
 use eframe::egui::{
-    self, Align2, Color32, ColorImage, Context, FontId, Pos2, Rect, RichText, Sense, Shape, Stroke,
-    StrokeKind, TextureHandle, TextureOptions, vec2,
+    self, Align2, Color32, ColorImage, Context, DroppedFileHandle, FontId, Pos2, Rect, RichText,
+    Sense, Shape, Stroke, StrokeKind, TextureHandle, TextureOptions, vec2,
 };
 use vision_core::{Backend, DescribeOptions, Frame, Object, VisionResult};
 
@@ -101,6 +101,40 @@ fn map_rect(img: Rect, x1: i32, y1: i32, x2: i32, y2: i32) -> Rect {
 }
 
 impl UiApp {
+    fn handle_dropped(&mut self, ctx: &Context, files: Vec<DroppedFileHandle>) {
+        let mut last_error = None;
+        for file in files {
+            let path = file.path();
+            let label = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("dropped image")
+                .to_string();
+            let decoded = if path.as_os_str().is_empty() {
+                file.bytes().and_then(|bytes| {
+                    vision_sources::load_image_bytes(&bytes, &label).map_err(|e| e.to_string())
+                })
+            } else {
+                vision_sources::load_image_frame(path).map_err(|e| e.to_string())
+            };
+            match decoded {
+                Ok(frame) => {
+                    self.title = label;
+                    self.frame = frame;
+                    self.texture = None;
+                    self.result = None;
+                    self.error = None;
+                    self.elapsed_ms = 0.0;
+                    self.rx = None;
+                    self.start_rerun(ctx);
+                    return;
+                }
+                Err(e) => last_error = Some(e),
+            }
+        }
+        self.error = Some(format!("drop: {}", last_error.unwrap_or_else(|| "no file".into())));
+    }
+
     fn start_rerun(&mut self, ctx: &Context) {
         if self.rx.is_some() {
             return;
@@ -221,6 +255,11 @@ impl eframe::App for UiApp {
         if self.rx.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_millis(100));
         }
+        let dropped = ctx.input(|i| i.raw.dropped_files.clone());
+        if !dropped.is_empty() {
+            self.handle_dropped(&ctx, dropped);
+        }
+        let hovered = ctx.input(|i| !i.raw.hovered_files.is_empty());
         if ui.input(|i| i.key_pressed(egui::Key::R)) {
             self.start_rerun(&ctx);
         }
@@ -240,6 +279,8 @@ impl eframe::App for UiApp {
                 } else {
                     ui.label(format!("{:.0} ms", self.elapsed_ms));
                 }
+                ui.separator();
+                ui.label("Drop a file or image to analyze");
             });
         });
 
@@ -319,6 +360,16 @@ impl eframe::App for UiApp {
             }
             if let Some(r) = &self.result {
                 self.draw_overlays(&painter, img, r);
+            }
+            if hovered {
+                painter.rect_filled(rect, 0.0, Color32::from_rgba_unmultiplied(20, 30, 45, 200));
+                painter.text(
+                    rect.center(),
+                    Align2::CENTER_CENTER,
+                    "Drop image to analyze",
+                    FontId::proportional(28.0),
+                    Color32::WHITE,
+                );
             }
         });
     }
